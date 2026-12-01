@@ -134,7 +134,7 @@ export type Database = {
           building_id: string
           created_at: string
           id: string
-          public_url: string
+          public_url: string | null
           storage_path: string
           taken_at: string
           uploaded_by: string
@@ -145,7 +145,7 @@ export type Database = {
           building_id: string
           created_at?: string
           id?: string
-          public_url: string
+          public_url?: string | null
           storage_path: string
           taken_at?: string
           uploaded_by: string
@@ -155,7 +155,7 @@ export type Database = {
           building_id?: string
           created_at?: string
           id?: string
-          public_url?: string
+          public_url?: string | null
           storage_path?: string
           taken_at?: string
           uploaded_by?: string

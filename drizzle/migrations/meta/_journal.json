@@ -8,6 +8,13 @@
       "when": 1796132011716,
       "tag": "0000_riwaq_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796132166348,
+      "tag": "0001_images_public_url_optional",
+      "breakpoints": true
     }
   ]
 }
