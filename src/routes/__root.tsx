@@ -1,9 +1,11 @@
+import { ThemeProvider } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -130,6 +132,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const welcome = useRouterState({ select: (state) => state.location.pathname === "/" });
   const router = useRouter();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
@@ -143,16 +146,16 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <I18nProvider>
+      <I18nProvider><ThemeProvider>
         <div className="flex min-h-screen flex-col">
-          <SiteHeader />
+          {!welcome && <SiteHeader />}
           <main className="flex-1">
             <Outlet />
           </main>
-          <SiteFooter />
+          {!welcome && <SiteFooter />}
         </div>
         <Toaster />
-      </I18nProvider>
+      </ThemeProvider></I18nProvider>
     </QueryClientProvider>
   );
 }

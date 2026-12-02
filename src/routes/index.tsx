@@ -1,108 +1,74 @@
+import { ThemeToggle } from "@/components/riwaq/ThemeToggle";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ScanSearch, GitCompareArrows, CloudSun, MapPinned } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useI18n, pick } from "@/lib/i18n";
-import { buildingsQuery } from "@/lib/data";
-import { SeverityBadge } from "@/components/riwaq/SeverityBadge";
-import hero from "@/assets/riwaq-hero.jpg.asset.json";
+import { ArrowUpLeft, ArrowUpRight, Languages, MapPinned, ScanLine, CloudSun } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { LogoMark } from "@/components/riwaq/Logo";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "RIWAQ Al-Ahsa | رِواق الأحساء — Heritage conservation with AI" },
-      { name: "description", content: "AI image analysis, live weather and interactive maps to monitor deterioration in Al-Ahsa's heritage buildings." },
-      { property: "og:title", content: "RIWAQ Al-Ahsa | رِواق الأحساء" },
-      { property: "og:description", content: "Preserving the Past, Protecting the Future." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(buildingsQuery()),
-  component: Index,
+  head: () => ({ meta: [
+    { title: "رِواق الأحساء | RIWAQ — للأثر حكاية تستحق البقاء" },
+    { name: "description", content: "Discover RIWAQ Al-Ahsa: heritage building records, interactive maps and environmental monitoring." },
+  ] }),
+  component: Welcome,
 });
 
-function Index() {
-  const { t, lang, dir } = useI18n();
-  const { data: buildings } = useSuspenseQuery(buildingsQuery());
-  const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
-  const features = [
-    { icon: ScanSearch, k: "f_ai", d: "f_ai_d", to: "/analyze" },
-    { icon: GitCompareArrows, k: "f_cmp", d: "f_cmp_d", to: "/compare" },
-    { icon: CloudSun, k: "f_wx", d: "f_wx_d", to: "/dashboard" },
-    { icon: MapPinned, k: "f_map", d: "f_map_d", to: "/explore" },
-  ] as const;
-  const signs = ["sign_cracks", "sign_salt", "sign_stain", "sign_peel", "sign_erosion"] as const;
-
+function Welcome() {
+  const { lang, toggle, t } = useI18n();
+  const tr = (ar: string, en: string) => lang === "ar" ? ar : en;
+  const Arrow = lang === "ar" ? ArrowUpLeft : ArrowUpRight;
   return (
-    <div>
-      <section className="relative overflow-hidden">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
-          <div className="flex flex-col justify-center">
-            <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full border border-accent/40 bg-secondary/50 px-3 py-1 text-xs font-medium text-accent">
-              {t("hero_kicker")}
-            </p>
-            <h1 className="font-display text-5xl leading-[1.1] text-foreground sm:text-6xl lg:text-7xl">{t("hero_title")}</h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">{t("hero_body")}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link to="/analyze">{t("cta_analyze")}<Arrow /></Link></Button>
-              <Button asChild size="lg" variant="outline"><Link to="/explore">{t("cta_explore")}</Link></Button>
+    <div className="riwaq-welcome">
+      <header className="welcome-header">
+        <Link to="/" className="welcome-brand" aria-label={t("brand")}>
+          <LogoMark className="size-10" />
+          <span><b>{tr("رِواق", "RIWAQ")}</b><small>{tr("الأحساء", "AL-AHSA")}</small></span>
+        </Link>
+        <span className="welcome-header-note">{tr("ذاكرة المكان. رؤية المستقبل.", "ROOTED IN HERITAGE. LOOKING AHEAD.")}</span>
+        <div className="welcome-controls"><ThemeToggle /><button className="welcome-language" onClick={toggle} aria-label={t("switch_lang")}><Languages size={16}/>{t("switch_lang")}</button></div>
+      </header>
+
+      <section className="welcome-stage">
+        <div className="welcome-copy">
+          <p className="welcome-kicker"><span/>{tr("من الأحساء… ولأثرٍ يبقى", "FROM AL-AHSA. FOR A LASTING LEGACY.")}</p>
+          <h1>{tr("للأثر حكاية", "Every place")}<br/><em>{tr("تستحق البقاء.", "has a story.")}</em></h1>
+          <p className="welcome-description">{tr("بين جدران الطين وظلال النخيل، ذاكرة لا تُعوّض. نقرّب لك مشهد التراث، لنفهم حاله اليوم ونحافظ على حكايته للغد.", "Between earthen walls and palm shadows lives an irreplaceable memory. See our heritage more clearly, understand its condition today, and help preserve its story for tomorrow.")}</p>
+          <div className="welcome-actions">
+            <Link to="/overview" className="welcome-enter">{tr("ابدأ الاستكشاف", "Begin exploring")}<span><Arrow size={21}/></span></Link>
+            <Link to="/about" className="welcome-about">{tr("اكتشف فكرة رِواق", "The story behind RIWAQ")}<Arrow size={16}/></Link>
+          </div>
+          <p className="welcome-access">{tr("استكشف الخريطة وسجلات المباني مباشرة، دون تسجيل دخول.", "Explore the map and building records directly. No sign-in required.")}</p>
+        </div>
+
+        <div className="welcome-visual" aria-hidden="true">
+          <span className="welcome-orbit orbit-one"/>
+          <span className="welcome-orbit orbit-two"/>
+          <span className="welcome-visual-coordinate">AL-AHSA · 25.42° N / 49.62° E</span>
+          <div className="welcome-arch">
+            <div className="welcome-arch-inner">
+              <div className="welcome-sun"/>
+              <svg className="welcome-palms" viewBox="0 0 400 500" fill="none">
+                <path d="M300 500Q280 310 270 175M270 180Q210 85 140 155M270 180Q325 85 395 155M270 180Q185 135 155 225M270 180Q345 135 380 230M270 180Q250 100 275 70" stroke="currentColor" strokeWidth="9" strokeLinecap="round"/>
+                <path d="M70 500Q95 340 100 290M100 290Q45 220 5 270M100 290Q150 220 200 275M100 290Q40 265 25 330M100 290Q150 265 175 330" stroke="currentColor" strokeWidth="6" strokeLinecap="round"/>
+              </svg>
+              <div className="welcome-building rear-building"><i/><i/><i/></div>
+              <div className="welcome-building front-building"><div className="welcome-door"/><i/><i/></div>
+              <div className="welcome-dune"/>
             </div>
-            <p className="mt-10 font-display text-xl text-accent">{t("tagline")}</p>
           </div>
-          <div className="relative">
-            <div className="absolute -inset-4 rounded-[2rem] bg-palm" />
-            <img src={hero.url} alt={t("brand")} fetchPriority="high" width={1672} height={940} className="relative aspect-[4/5] w-full rounded-[1.75rem] object-cover shadow-soft lg:aspect-[4/5]" />
-          </div>
+          <div className="welcome-art-label"><span>01 / RIWAQ</span><p>{tr("أصالةٌ نرصدها. وإرثٌ نصونه.", "A heritage observed. A legacy preserved.")}</p></div>
+          <div className="welcome-seal">رِواق<span>RIWAQ · AL AHSA</span></div>
         </div>
       </section>
 
-      <section className="bg-charcoal text-sand">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="font-display text-4xl">{t("problem_title")}</h2>
-            <p className="mt-4 leading-relaxed opacity-80">{t("problem_body")}</p>
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {signs.map((s, i) => (
-              <li key={s} className="flex items-center gap-4 rounded-xl border border-sand/15 p-4">
-                <span className="font-display text-2xl text-accent">0{i + 1}</span>
-                <span>{t(s)}</span>
-              </li>
-            ))}
-          </ul>
+      <footer className="welcome-footer">
+        <p>{tr("من المكان، تبدأ المعرفة", "KNOWLEDGE BEGINS WITH PLACE")}</p>
+        <div className="welcome-capabilities">
+          <span><MapPinned size={17}/>{tr("خريطة التراث", "Heritage map")}</span>
+          <span><ScanLine size={17}/>{tr("سجلات المباني", "Building records")}</span>
+          <span><CloudSun size={18}/>{tr("رصد بيئي", "Environmental insight")}</span>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <h2 className="font-display text-4xl">{t("features_title")}</h2>
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((f) => (
-            <Link key={f.k} to={f.to} className="group rounded-2xl border border-border bg-card p-6 transition hover:-translate-y-1 hover:shadow-soft">
-              <f.icon className="size-7 text-primary" />
-              <h3 className="mt-5 text-lg font-semibold">{t(f.k)}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t(f.d)}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-4xl">{t("sites_title")}</h2>
-          <Link to="/explore" className="text-sm font-medium text-primary">{t("cta_explore")}</Link>
-        </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {buildings.slice(0, 8).map((b) => (
-            <Link key={b.id} to="/buildings/$id" params={{ id: b.id }} className="rounded-2xl border border-border bg-card p-5 bg-palm transition hover:shadow-soft">
-              <SeverityBadge value={b.status} />
-              <h3 className="mt-4 font-display text-xl">{pick(lang, b.name_ar, b.name_en)}</h3>
-              <p className="text-sm text-muted-foreground">{lang === "ar" ? b.name_en : b.name_ar}</p>
-              <p className="mt-3 text-xs text-muted-foreground">{b.area}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+        <span className="welcome-edition">{tr("الأحساء · المملكة العربية السعودية", "AL-AHSA · SAUDI ARABIA")}</span>
+      </footer>
     </div>
   );
 }

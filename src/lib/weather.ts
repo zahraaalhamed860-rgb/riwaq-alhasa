@@ -7,9 +7,9 @@ export type WeatherData = {
   fetchedAt: string;
 };
 
-const num = (v: unknown) => (typeof v === "number" ? v : null);
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-export async function fetchWeather(lat: number, lng: number): Promise<WeatherData> {
+export async function fetchWeather(lat: number, lng: number, signal?: AbortSignal): Promise<WeatherData> {
   const url = new URL("https://api.open-meteo.com/v1/forecast");
   url.searchParams.set("latitude", String(lat));
   url.searchParams.set("longitude", String(lng));
@@ -18,14 +18,18 @@ export async function fetchWeather(lat: number, lng: number): Promise<WeatherDat
   url.searchParams.set("past_days", "30");
   url.searchParams.set("forecast_days", "7");
   url.searchParams.set("timezone", "Asia/Riyadh");
-  const res = await fetch(url);
+  const timeout = AbortSignal.timeout(15000);
+  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
   const j = (await res.json()) as {
     current?: Record<string, unknown>;
     daily?: Record<string, unknown[]>;
   };
   const d = j.daily ?? {};
-  const dates = (d["time"] ?? []) as string[];
+  const dates = d["time"];
+  if (!Array.isArray(dates) || !dates.length || !dates.every((date): date is string => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+    throw new Error("Incomplete Open-Meteo response");
+  }
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
   const rows = dates.map((date, i) => ({
     date,
@@ -52,7 +56,7 @@ export async function fetchWeather(lat: number, lng: number): Promise<WeatherDat
 
 export const weatherQuery = (lat: number, lng: number) => ({
   queryKey: ["weather", lat, lng] as const,
-  queryFn: () => fetchWeather(lat, lng),
+  queryFn: ({ signal }: { signal: AbortSignal }) => fetchWeather(lat, lng, signal),
   staleTime: 10 * 60 * 1000,
   retry: 1,
 });

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SignInCta } from "@/components/riwaq/SignInCta";
 import { SeverityBadge } from "@/components/riwaq/SeverityBadge";
 import { meta } from "@/lib/seo";
+import { QueryState } from "@/components/riwaq/RecordViews";
 
 export const Route = createFileRoute("/account")({
   head: () => ({ meta: [...meta("My account", "Your saved buildings and records."), { name: "robots", content: "noindex" }] }),
@@ -41,17 +42,19 @@ function Account() {
       <p className="text-muted-foreground" dir="ltr">{user.email}</p>
       <section>
         <h2 className="mb-3 text-xl font-semibold">{t("my_saved")}</h2>
+        <QueryState pending={saved.isPending} error={saved.isError} retry={() => saved.refetch()} />
         {saved.data?.length ? saved.data.map((s) => s.buildings && (
           <Link key={s.building_id} to="/buildings/$id" params={{ id: s.building_id }} className="mb-2 block rounded-xl border border-border bg-card p-4">{pick(lang, s.buildings.name_ar, s.buildings.name_en)}</Link>
-        )) : <p className="text-sm text-muted-foreground">{t("empty")}</p>}
+        )) : !saved.isPending && !saved.isError && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
       </section>
       <section>
         <h2 className="mb-3 text-xl font-semibold">{t("my_records")}</h2>
+        <QueryState pending={mine.isPending} error={mine.isError} retry={() => mine.refetch()} />
         {mine.data?.length ? mine.data.map((a) => (
           <Link key={a.id} to="/buildings/$id" params={{ id: a.building_id }} className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
             <span className="min-w-0 truncate">{a.summary}</span><SeverityBadge value={a.severity} />
           </Link>
-        )) : <p className="text-sm text-muted-foreground">{t("empty")}</p>}
+        )) : !mine.isPending && !mine.isError && <p className="text-sm text-muted-foreground">{t("empty")}</p>}
       </section>
     </div>
   );

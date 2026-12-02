@@ -1,4 +1,5 @@
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from "react-leaflet";
+import { useEffect } from "react";
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Building } from "@/lib/data";
@@ -20,17 +21,34 @@ function Picker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
   return null;
 }
 
+function FitBuildings({ buildings }: { buildings: Building[] }) {
+  const map = useMap();
+  const coordinates = JSON.stringify(buildings.map(b => [b.lat, b.lng]));
+  useEffect(() => {
+    const points = JSON.parse(coordinates) as [number, number][];
+    if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 14, animate: false });
+    else map.setView([25.42, 49.62], 11);
+  }, [map, coordinates]);
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
 export default function BuildingMap({
-  buildings, lang, onOpen, onPick, picked, className, openLabel,
+  buildings, lang, onOpen, onPick, picked, className, openLabel, autoFit = false,
 }: {
   buildings: Building[]; lang: "ar" | "en"; onOpen: (id: string) => void;
-  onPick?: (lat: number, lng: number) => void; picked?: { lat: number; lng: number } | null; className?: string; openLabel: string;
+  onPick?: (lat: number, lng: number) => void; picked?: { lat: number; lng: number } | null; className?: string; openLabel: string; autoFit?: boolean;
 }) {
   return (
     <MapContainer center={[25.42, 49.62]} zoom={11} scrollWheelZoom className={className ?? "h-[520px] w-full"}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      {autoFit && <FitBuildings buildings={buildings} />}
       {buildings.map((b) => (
-        <Marker key={b.id} position={[b.lat, b.lng]} icon={icon(b.status)}>
+        <Marker key={b.id} position={[b.lat, b.lng]} icon={icon(b.status)} title={lang === "ar" ? b.name_ar : b.name_en}>
+          <Tooltip direction="top" offset={[0, -24]}>{lang === "ar" ? b.name_ar : b.name_en}</Tooltip>
           <Popup>
             <div style={{ minWidth: 160 }}>
               <strong>{lang === "ar" ? b.name_ar : b.name_en}</strong>

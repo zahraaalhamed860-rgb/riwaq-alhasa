@@ -1,7 +1,9 @@
+import { ThemeToggle } from "./ThemeToggle";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Menu, Languages } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useI18n, type DictKey } from "@/lib/i18n";
@@ -9,8 +11,8 @@ import { useUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LogoMark } from "./Logo";
 
-const links: { to: "/" | "/explore" | "/analyze" | "/compare" | "/dashboard" | "/alerts" | "/about"; k: DictKey }[] = [
-  { to: "/", k: "nav_home" },
+const links: { to: "/" | "/overview" | "/explore" | "/analyze" | "/compare" | "/dashboard" | "/alerts" | "/about"; k: DictKey }[] = [
+  { to: "/overview", k: "nav_home" },
   { to: "/explore", k: "nav_explore" },
   { to: "/analyze", k: "nav_analyze" },
   { to: "/compare", k: "nav_compare" },
@@ -27,14 +29,16 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) { toast.error(error.message); return; }
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    setOpen(false);
+    navigate({ to: "/", replace: true });
   }
 
   const nav = (mobile: boolean) =>
-    links.map((l) => (
+    links.filter((l) => mobile || ["/overview", "/explore", "/dashboard", "/about"].includes(l.to)).map((l) => (
       <Link
         key={l.to}
         to={l.to}
@@ -55,7 +59,7 @@ export function SiteHeader() {
           <span className="font-display text-lg font-semibold text-foreground">{t("brand")}</span>
         </Link>
         <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex">{nav(false)}</nav>
-        <div className="ms-auto flex items-center gap-2 lg:ms-0">
+        <div className="ms-auto flex items-center gap-2 lg:ms-0"><ThemeToggle />
           <Button variant="ghost" size="sm" onClick={toggle} aria-label={t("switch_lang")}>
             <Languages className="size-4" />
             {t("switch_lang")}
@@ -65,12 +69,10 @@ export function SiteHeader() {
               <Button asChild variant="outline" size="sm"><Link to="/account">{t("nav_account")}</Link></Button>
               <Button variant="ghost" size="sm" onClick={signOut}>{t("sign_out")}</Button>
             </div>
-          ) : (
-            <Button asChild size="sm" className="hidden sm:inline-flex"><Link to="/auth">{t("sign_in")}</Link></Button>
-          )}
+          ) : null}
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu"><Menu /></Button>
+              <Button variant="ghost" size="icon" aria-label={t("menu")}><Menu /></Button>
             </SheetTrigger>
             <SheetContent side={dir === "rtl" ? "left" : "right"} className="z-[1100] flex flex-col gap-1 pt-10">
               <SheetTitle className="px-3 font-display">{t("brand")}</SheetTitle>
@@ -80,9 +82,7 @@ export function SiteHeader() {
                   <Link to="/account" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 hover:bg-muted">{t("nav_account")}</Link>
                   <button onClick={signOut} className="rounded-md px-3 py-2 text-start hover:bg-muted">{t("sign_out")}</button>
                 </>
-              ) : (
-                <Link to="/auth" onClick={() => setOpen(false)} className="rounded-md px-3 py-2 font-medium text-primary hover:bg-muted">{t("sign_in")}</Link>
-              )}
+              ) : null}
             </SheetContent>
           </Sheet>
         </div>

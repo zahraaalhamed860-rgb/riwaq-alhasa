@@ -81,7 +81,7 @@ export const compareImages = createServerFn({ method: "POST" })
     const { data: imgs } = await supabase.from("building_images").select("*").in("id", [data.beforeId, data.afterId]);
     const before = imgs?.find((i) => i.id === data.beforeId);
     const after = imgs?.find((i) => i.id === data.afterId);
-    if (!before || !after || before.building_id !== after.building_id) return { ok: false as const, reason: "failed" as const };
+    if (!before || !after || before.id === after.id || before.building_id !== after.building_id || before.taken_at >= after.taken_at) return { ok: false as const, reason: "failed" as const };
     const [b, a] = await Promise.all([supabase.storage.from(BUCKET).download(before.storage_path), supabase.storage.from(BUCKET).download(after.storage_path)]);
     if (!b.data || !a.data) return { ok: false as const, reason: "failed" as const };
 

@@ -1,3 +1,4 @@
+import { addLocalBuilding } from "@/lib/local-buildings";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -15,6 +16,7 @@ import { SeverityBadge } from "@/components/riwaq/SeverityBadge";
 import { meta } from "@/lib/seo";
 
 export const Route = createFileRoute("/explore")({
+  validateSearch: (search: Record<string, unknown>): { add?: boolean } => (search["add"] === true || search["add"] === "true" ? { add: true } : {}),
   head: () => ({ meta: meta("Explore Heritage", "Interactive map and directory of Al-Ahsa heritage buildings with their latest assessment status.") }),
   loader: ({ context }) => context.queryClient.ensureQueryData(buildingsQuery()),
   component: Explore,
@@ -31,7 +33,7 @@ function Explore() {
   const [status, setStatus] = useState<(typeof statuses)[number]>("all");
   const [area, setArea] = useState("all");
   const [q, setQ] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(Route.useSearch().add === true);
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
   const [form, setForm] = useState({ name_ar: "", name_en: "", area: "", history_ar: "", history_en: "", materials_ar: "", materials_en: "" });
 
@@ -42,7 +44,11 @@ function Explore() {
 
   const add = useMutation({
     mutationFn: async () => {
-      if (!user || !picked) throw new Error("missing");
+      if (!picked || !form.name_ar.trim() || !form.name_en.trim()) throw new Error(lang === "ar" ? "أدخل الاسمين وحدد الموقع على الخريطة." : "Enter both names and choose a map location.");
+      if (!user) {
+        try { return addLocalBuilding({ ...form, ...picked, area: form.area.trim() }); }
+        catch { throw new Error(lang === "ar" ? "تعذر الحفظ في المتصفح. تأكد من السماح بالتخزين وتوفر مساحة." : "Could not save locally. Check browser storage permissions and available space."); }
+      }
       const { data, error } = await supabase
         .from("buildings")
         .insert({ ...form, area: form.area || "Al-Ahsa", history_ar: form.history_ar || null, history_en: form.history_en || null, materials_ar: form.materials_ar || null, materials_en: form.materials_en || null, lat: picked.lat, lng: picked.lng, created_by: user.id })
@@ -63,7 +69,7 @@ function Explore() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="font-display text-4xl">{t("nav_explore")}</h1>
-        {user && !adding && <Button onClick={() => setAdding(true)}>{t("add_building")}</Button>}
+        {!adding && <Button onClick={() => setAdding(true)}>{t("add_building")}</Button>}
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3">
@@ -88,6 +94,7 @@ function Explore() {
         <div className="space-y-3">
           {adding ? (
             <form className="space-y-3 rounded-2xl border border-border bg-card p-5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+              <p className="rounded-lg bg-secondary p-3 text-xs">{user ? (lang === "ar" ? "سيُحفظ المبنى في قاعدة البيانات بحسابك الحالي." : "This building will be saved to your account in the database.") : (lang === "ar" ? "سيُحفظ المبنى في هذا المتصفح فقط. حذف بيانات المتصفح يحذف المباني المحلية. حدّد موقعه بالضغط على الخريطة." : "Saved only in this browser. Clearing browser data removes local buildings. Click the map to select its location.")}</p>
               <p className="text-sm text-accent">{picked ? `${t("coords")}: ${picked.lat.toFixed(5)}, ${picked.lng.toFixed(5)}` : t("click_map")}</p>
               {(["name_ar", "name_en", "area"] as const).map((k) => (
                 <div key={k} className="space-y-1">

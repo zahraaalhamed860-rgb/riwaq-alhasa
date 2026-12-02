@@ -3,6 +3,18 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 export type Lang = "ar" | "en";
 
 const dict = {
+  load_failed: { ar: "تعذّر تحميل البيانات. حاول مجددًا.", en: "Data could not be loaded. Please retry." },
+  retry: { ar: "إعادة المحاولة", en: "Retry" },
+  save_failed: { ar: "تعذّر حفظ التغيير.", en: "The change could not be saved." },
+  not_found: { ar: "المبنى غير موجود", en: "Building not found" },
+  image_unavailable: { ar: "الصورة غير متاحة حاليًا.", en: "Image currently unavailable." },
+  photo_limits: { ar: "JPEG أو PNG أو WebP، بحد أقصى 10 ميجابايت.", en: "JPEG, PNG or WebP, up to 10 MB." },
+  invalid_photo: { ar: "اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 10 ميجابايت.", en: "Choose a JPEG, PNG or WebP image up to 10 MB." },
+  photo_saved: { ar: "حُفظت الصورة في معرض المبنى. يمكنك إعادة محاولة التحليل دون رفعها مجددًا.", en: "The photo is saved in the building gallery. You can retry analysis without uploading again." },
+  compare_order: { ar: "اختر صورتين مختلفتين؛ يجب أن يسبق تاريخ الصورة الأولى تاريخ الثانية.", en: "Choose different photos with the before date earlier than the after date." },
+  recent_limit: { ar: "ملخص التقييمات والتنبيهات والمقارنات يغطي أحدث 200 سجل من كل نوع.", en: "Assessment, alert and comparison summaries cover the latest 200 records of each type." },
+  resolve_failed: { ar: "تعذّر تحديث التنبيه. يلزم دور مساهم أو مسؤول.", en: "The alert could not be updated. A contributor or administrator role is required." },
+  menu: { ar: "القائمة", en: "Menu" },
   brand: { ar: "رِواق الأحساء", en: "RIWAQ Al-Ahsa" },
   tagline: { ar: "نحفظ الماضي، ونحمي المستقبل", en: "Preserving the Past, Protecting the Future" },
   nav_home: { ar: "الرئيسية", en: "Home" },
@@ -165,8 +177,10 @@ const I18nContext = createContext<Ctx | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("ar");
   useEffect(() => {
-    const saved = window.localStorage.getItem("riwaq-lang");
-    if (saved === "en" || saved === "ar") setLangState(saved);
+    try {
+      const saved = window.localStorage.getItem("riwaq-lang");
+      if (saved === "en" || saved === "ar") setLangState(saved);
+    } catch { /* Language switching still works when browser storage is blocked. */ }
   }, []);
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -174,7 +188,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
-    window.localStorage.setItem("riwaq-lang", l);
+    try { window.localStorage.setItem("riwaq-lang", l); } catch { /* Keep the session language. */ }
   }, []);
   const t = useCallback((k: DictKey) => dict[k][lang], [lang]);
   const toggle = useCallback(() => setLang(lang === "ar" ? "en" : "ar"), [lang, setLang]);
