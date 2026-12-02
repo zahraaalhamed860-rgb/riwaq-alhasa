@@ -38,3 +38,6 @@ dist-ssr
 !.env.sample
 *.pem
 *.key
+
+# Personal editor workspace
+*.code-workspace
